@@ -1,0 +1,163 @@
+{SimaPro 9.5.0.0}
+{CSV Format version: 8.0.5}
+{CSV separator: Semicolon}
+{Decimal separator: .}
+{Date separator: -}
+{Short date format: yyyy-MM-dd}
+
+Process
+Category type
+material
+Type
+Unit process
+Process name
+TODO_LINK__iron_salt_precursor
+Status
+To be reviewed
+Geography
+GLO
+Comment
+Auto-generated placeholder stub; replace in SimaPro using mapping checklist
+
+Products
+TODO_LINK__iron_salt_precursor;kg;1;100%;not defined;Others;Placeholder
+
+End
+
+Process
+Category type
+material
+Type
+Unit process
+Process name
+TODO_LINK__deionized_water_prep
+Status
+To be reviewed
+Geography
+GLO
+Comment
+Auto-generated placeholder stub; replace in SimaPro using mapping checklist
+
+Products
+TODO_LINK__deionized_water_prep;kg;1;100%;not defined;Others;Placeholder
+
+End
+
+Process
+Category type
+energy
+Type
+Unit process
+Process name
+TODO_LINK__electricity_synthesis_cn
+Status
+To be reviewed
+Geography
+GLO
+Comment
+Auto-generated placeholder stub; replace in SimaPro using mapping checklist
+
+Products
+TODO_LINK__electricity_synthesis_cn;kWh;1;100%;not defined;Others;Placeholder
+
+End
+
+Process
+Category type
+material
+Type
+Unit process
+Process name
+TODO_LINK__pms_oxidant
+Status
+To be reviewed
+Geography
+GLO
+Comment
+Auto-generated placeholder stub; replace in SimaPro using mapping checklist
+
+Products
+TODO_LINK__pms_oxidant;kg;1;100%;not defined;Others;Placeholder
+
+End
+
+Process
+Category type
+energy
+Type
+Unit process
+Process name
+TODO_LINK__electricity_treatment_cn
+Status
+To be reviewed
+Geography
+GLO
+Comment
+Auto-generated placeholder stub; replace in SimaPro using mapping checklist
+
+Products
+TODO_LINK__electricity_treatment_cn;kWh;1;100%;not defined;Others;Placeholder
+
+End
+
+Process
+Category type
+material
+Type
+Unit process
+Process name
+Catalyst_Synthesis_1kg_CN
+Status
+To be reviewed
+Geography
+CN
+Time period
+2024
+Comment
+Upstream catalyst synthesis process for two-process demo
+
+Products
+Modified catalyst;kg;1;100%;not defined;Chemicals;Upstream reference product
+
+Materials/fuels
+TODO_LINK__iron_salt_precursor;kg;1.2;Undefined;0;0;0;Precursor input
+TODO_LINK__deionized_water_prep;kg;15;Undefined;0;0;0;Solvent and washing
+
+Electricity/heat
+TODO_LINK__electricity_synthesis_cn;kWh;4.5;Undefined;0;0;0;Calcination electricity estimate
+
+End
+
+Process
+Category type
+processing
+Type
+Unit process
+Process name
+Wastewater_Catalytic_Treatment_1m3_CN
+Status
+To be reviewed
+Geography
+CN
+Time period
+2024
+Comment
+Downstream treatment linking upstream Modified catalyst
+
+Products
+Treated BPA wastewater;m3;1;100%;not defined;Wastewater;Target service: 10 mg/L -> <= 0.5 mg/L
+
+Materials/fuels
+Modified catalyst;kg;catalyst_dose_kg;Undefined;0;0;0;Links directly to Catalyst_Synthesis_1kg_CN
+TODO_LINK__pms_oxidant;kg;0.2;Undefined;0;0;0;Oxidant proxy
+
+Electricity/heat
+TODO_LINK__electricity_treatment_cn;kWh;0.5;Undefined;0;0;0;Mixing and pumping
+
+Emissions to water
+COD, Chemical Oxygen Demand;river;kg;0.002;Undefined;0;0;0;Residual effluent load
+
+Input parameters
+catalyst_dose_kg;0.15;Undefined;0;0;0;No;Catalyst dosage per m3
+
+End
