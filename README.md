@@ -34,9 +34,13 @@ simapro-lca-skill/
         │   ├── ecoinvent-guide.md           # Unit/System、地域、分配模型与字典指南
         │   └── beginner-guide.md            # 按需加载的零基础入门模块
         ├── scripts/
-        │   ├── generate_simapro_csv.mjs     # 零依赖 CSV 生成器 + 中文核对单生成
-        │   ├── validate_simapro_csv.mjs     # 离线防炸校验器
-        │   └── test_suite.mjs               # 自动化测试套件
+        │   ├── generate_simapro_csv.mjs     # 零依赖 CSV 生成器 + 4 级状态核对单
+        │   ├── validate_simapro_csv.mjs     # 离线防炸校验器（含内部引用与表达式语法检查）
+        │   ├── build_background_dict.mjs    # 从本机 SimaPro 列表/CSV 提取背景库索引与字典
+        │   ├── search_background_dict.mjs   # 按关键词/地理/模型/单位检索本机真实候选
+        │   └── test_suite.mjs               # 21 项自动化测试套件
+        ├── evals/
+        │   └── evals.json                   # 标准 Skill 评测用例集
         └── examples/
             ├── wastewater_lci_input.json        # 单过程示例：市政污水处理厂 (1 m3)
             ├── two_process_catalyst_lci.json    # 双过程示例：催化剂制备 + 废水催化处理

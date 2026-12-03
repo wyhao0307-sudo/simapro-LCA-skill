@@ -13,9 +13,15 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GEN_SCRIPT = path.join(__dirname, "generate_simapro_csv.mjs");
 const VAL_SCRIPT = path.join(__dirname, "validate_simapro_csv.mjs");
+const BUILD_DICT_SCRIPT = path.join(__dirname, "build_background_dict.mjs");
+const SEARCH_DICT_SCRIPT = path.join(__dirname, "search_background_dict.mjs");
 const EXAMPLE_JSON = path.resolve(__dirname, "../examples/wastewater_lci_input.json");
 const TWO_PROC_JSON = path.resolve(__dirname, "../examples/two_process_catalyst_lci.json");
 const EXAMPLE_DICT = path.resolve(__dirname, "../examples/background_dict_sample.csv");
+const EXPECTED_PLACEHOLDER_CSV = path.resolve(
+  __dirname,
+  "../examples/expected_output/wastewater_placeholder.csv"
+);
 
 function runNode(scriptPath, args) {
   return spawnSync(process.execPath, [scriptPath, ...args], {
@@ -421,10 +427,155 @@ async function main() {
       assert.match(val.stderr, /仅允许纯英文字母与数字/);
       assert.match(val.stderr, /不应填 "unspecified"/);
       passed++;
-      console.log("✅ [17/17] 负向用例：拦截 waste treatment 混用、下划线 ID 与 unspecified 子室通过");
+      console.log("✅ [17/21] 负向用例：拦截 waste treatment 混用、下划线 ID 与 unspecified 子室通过");
     }
 
-    console.log(`\n🎉 全部 ${passed}/17 项自动化测试通过！`);
+    // 18. 从 SimaPro CSV 提取背景库索引
+    {
+      const idxPath = path.join(tmpDir, "csv_index.json");
+      const res = runNode(BUILD_DICT_SCRIPT, [
+        "--from-csv",
+        EXPECTED_PLACEHOLDER_CSV,
+        "--out",
+        idxPath,
+      ]);
+      assert.equal(res.status, 0, `从 CSV 提取背景库失败: ${res.stderr}`);
+      const parsed = JSON.parse(await fs.readFile(idxPath, "utf8"));
+      assert.ok(parsed.count >= 5, "应提取到至少 5 个过程条目");
+      passed++;
+      console.log("✅ [18/21] 从 SimaPro CSV 提取背景库索引通过");
+    }
+
+    // 19. 从 SimaPro Show as list 复制的 4 列 TSV 列表提取背景库索引
+    const tsvIndexPath = path.join(tmpDir, "tsv_index.json");
+    {
+      const tsvPath = path.join(tmpDir, "simapro_list.tsv");
+      const tsvContent = [
+        "Name\tUnit\tWaste type\tProject",
+        "Electricity, medium voltage {CN-CSG}| market for electricity, medium voltage | Cut-off, U\tkWh\t\tEcoinvent 3 - cut-off - unit",
+        "Electricity, medium voltage {RoW}| market for electricity, medium voltage | Cut-off, U\tkWh\t\tEcoinvent 3 - cut-off - unit",
+        "Polyaluminium chloride {GLO}| market for | Cut-off, U\tkg\t\tEcoinvent 3 - cut-off - unit",
+        "Sodium hypochlorite, without water, in 15% solution state {GLO}| market for | Cut-off, U\tkg\t\tEcoinvent 3 - cut-off - unit",
+        "Sewage sludge, 75% water {RoW}| treatment of, municipal incineration | Cut-off, U\tkg\tSewage sludge\tEcoinvent 3 - cut-off - unit",
+      ].join("\n");
+      await fs.writeFile(tsvPath, tsvContent, "utf8");
+
+      const res = runNode(BUILD_DICT_SCRIPT, ["--from-list", tsvPath, "--out", tsvIndexPath]);
+      assert.equal(res.status, 0, `从 TSV 列表提取背景库失败: ${res.stderr}`);
+      const parsed = JSON.parse(await fs.readFile(tsvIndexPath, "utf8"));
+      assert.equal(parsed.count, 5);
+      passed++;
+      console.log("✅ [19/21] 从 SimaPro 4 列 TSV 列表提取背景库索引通过");
+    }
+
+    // 20. 智能检索排序（CN-CSG 优先于 RoW）
+    {
+      const res = runNode(SEARCH_DICT_SCRIPT, [
+        "--index",
+        tsvIndexPath,
+        "--query",
+        "electricity medium voltage",
+        "--geo",
+        "CN",
+        "--model",
+        "Cut-off, U",
+        "--unit",
+        "kWh",
+        "--format",
+        "json",
+      ]);
+      assert.equal(res.status, 0, `检索背景库失败: ${res.stderr}`);
+      const data = JSON.parse(res.stdout);
+      assert.ok(data.results.length >= 2);
+      assert.match(data.results[0].simapro_exact_name, /\{CN-CSG\}/);
+      passed++;
+      console.log("✅ [20/21] 背景库智能检索与地理优先级排序通过");
+    }
+
+    // 21. 端到端闭环：写入字典 -> 生成 0 占位符 CSV -> 校验通过
+    {
+      const dictPath = path.join(tmpDir, "full_dict.csv");
+      const mappings = [
+        ["电力", "Electricity, medium voltage {CN-CSG}| market for electricity, medium voltage | Cut-off, U", "kWh"],
+        ["聚合氯化铝", "Polyaluminium chloride {GLO}| market for | Cut-off, U", "kg"],
+        ["次氯酸钠", "Sodium hypochlorite, without water, in 15% solution state {GLO}| market for | Cut-off, U", "kg"],
+        ["脱水污泥焚烧处置", "Sewage sludge, 75% water {RoW}| treatment of, municipal incineration | Cut-off, U", "kg"],
+      ];
+      for (const [alias, exact, unit] of mappings) {
+        const addRes = runNode(BUILD_DICT_SCRIPT, [
+          "--add-mapping",
+          "--dict",
+          dictPath,
+          "--alias",
+          alias,
+          "--exact",
+          exact,
+          "--unit",
+          unit,
+          "--library",
+          "Ecoinvent 3 - cut-off - unit",
+        ]);
+        assert.equal(addRes.status, 0, `写入字典失败: ${addRes.stderr}`);
+      }
+
+      const zeroStubCsv = path.join(tmpDir, "zero_stub.csv");
+      const gen = runNode(GEN_SCRIPT, [
+        "--input",
+        EXAMPLE_JSON,
+        "--dict",
+        dictPath,
+        "--out",
+        zeroStubCsv,
+      ]);
+      assert.equal(gen.status, 0, `零占位符 CSV 生成失败: ${gen.stderr}`);
+      const csvText = await fs.readFile(zeroStubCsv, "latin1");
+      assert.ok(!csvText.includes("TODO_LINK__"), "全字典匹配后不应再包含 TODO_LINK__ 占位符");
+
+      const val = runNode(VAL_SCRIPT, ["--file", zeroStubCsv]);
+      assert.equal(val.status, 0, `零占位符 CSV 校验失败: ${val.stderr}`);
+      passed++;
+      console.log("✅ [21/22] 端到端闭环：写入字典 -> 生成零占位符 CSV -> 校验通过");
+    }
+
+    // 22. 从 SimaPro 9.0.0.48 实机 Ctrl+C 复制的完整剪贴板格式提取背景库索引
+    {
+      const clipPath = path.join(tmpDir, "simapro_clipboard.txt");
+      const clipText = [
+        "Process",
+        "",
+        "Category type\t原料",
+        "Process identifier\tEI3ADUNI000061667502661",
+        "Type\tUnit process",
+        "Process name\tdichloromethane production RER",
+        "System description\tEcoinvent v3",
+        "",
+        "Products",
+        "Dichloromethane {RER}| production | APOS, U\t1\tkg\t100\tnot defined\tChemicals\\Organic\\Transformation\tEcoSpold01Location=RER",
+        "\t\t\t\t\t\tProduction Volume Amount: 1.322",
+        "",
+        "Materials/fuels",
+        "Transport, truck >20t, EURO4, 80%LF, default/GLO Mass\t3.75\t未定义\t\t\t\ttkm\t",
+        "",
+        "Waste to treatment",
+        "Municipal solid waste {RER}| market group for municipal solid waste | APOS, U\t0.001502\t对数正态的\t1.5044\t\t\tkg\t(1,1,5,1,1,na)",
+        "\t\t\t\t\t\t\tEcoSpold01Location=CH",
+      ].join("\n");
+      await fs.writeFile(clipPath, clipText, "utf8");
+
+      const clipIdx = path.join(tmpDir, "clip_idx.json");
+      const res = runNode(BUILD_DICT_SCRIPT, ["--from-clipboard", clipPath, "--out", clipIdx]);
+      assert.equal(res.status, 0, `SimaPro 剪贴板提取失败: ${res.stderr}`);
+      const parsed = JSON.parse(await fs.readFile(clipIdx, "utf8"));
+      assert.equal(parsed.count, 3);
+      const names = parsed.entries.map((e) => `${e.simapro_exact_name} (${e.unit})`);
+      assert.ok(names.includes("Dichloromethane {RER}| production | APOS, U (kg)"));
+      assert.ok(names.includes("Transport, truck >20t, EURO4, 80%LF, default/GLO Mass (tkm)"));
+      assert.ok(names.includes("Municipal solid waste {RER}| market group for municipal solid waste | APOS, U (kg)"));
+      passed++;
+      console.log("✅ [22/22] SimaPro 实机 Ctrl+C 剪贴板文本自动提取通过");
+    }
+
+    console.log(`\n🎉 全部 ${passed}/22 项自动化测试通过！`);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }

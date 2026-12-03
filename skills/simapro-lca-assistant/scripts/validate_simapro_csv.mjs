@@ -148,7 +148,11 @@ function findClosestName(target, candidates) {
 }
 
 function looksLikeExternalLibraryName(name) {
-  return name.includes("{") && name.includes("}") && name.includes("|");
+  if (name.includes("{") && name.includes("}") && name.includes("|")) return true;
+  if (/\/[A-Z0-9-]+\s+(Mass|Economic|Energy)\b/i.test(name)) return true;
+  if (/System\s*-\s*Copied from\b/i.test(name)) return true;
+  if (/\b(EU-27|RER|GLO|US|CN)\s+[US]\b/.test(name)) return true;
+  return false;
 }
 
 function parseCsvLine(line, sep) {

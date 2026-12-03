@@ -1,0 +1,25 @@
+{
+  "skill_name": "simapro-lca-assistant",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我刚打开 SimaPro 9.0，想做个污水处理厂的碳足迹，但完全不知道从哪下手，你能一步步带我先练一遍吗？",
+      "expected_output": "识别为入口①（先练一遍），不输出 JSON/命令行，用一轮一个决定先确认测试项目与 SimaPro 版本，并预告使用内置污水厂案例带跑。"
+    },
+    {
+      "id": 2,
+      "prompt": "我要算改性铁炭催化剂处理双酚 A 废水的 LCA，每处理 1 m3 进水 10 mg/L 到出水 <= 0.5 mg/L，催化剂投加 0.15 kg/m3、PMS 0.2 kg/m3，但我现在不知道管式炉焙烧的准确电耗，怎么办？",
+      "expected_output": "识别为入口②（算自己的案例），不卡死流程，给出补实测 / 采用有明确出处的代理情景（标明不可直接用于正式研究结论）/ 先用内置案例练手三种选择，并集中呈现缺口。"
+    },
+    {
+      "id": 3,
+      "prompt": "我把 SimaPro 里 Show as list 复制出来的背景过程列表保存成了 lib.tsv，请帮我匹配电力、聚合氯化铝并直接生成零占位符的可导入 CSV。",
+      "expected_output": "在后台调用 build_background_dict.mjs 提取索引，再调用 search_background_dict.mjs 展示本机真实候选供用户拍板，写入字典后用 --dict 生成 0 占位符 CSV 并通过 validate_simapro_csv.mjs 校验。"
+    },
+    {
+      "id": 4,
+      "prompt": "跳过引导，我这里有一份双过程清单 JSON，其中下游引用了上游的 Modified catalist（拼错了），请帮我转换并检查。",
+      "expected_output": "识别为入口③，调用 generate_simapro_csv.mjs 时自动拦截断开的内部引用并提示最接近的正确产品名，不静默放行。"
+    }
+  ]
+}

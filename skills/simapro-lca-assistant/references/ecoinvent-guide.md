@@ -57,7 +57,10 @@ ecoinvent 常见三种系统模型，对副产品分配和废旧材料回收的�
 
 SimaPro CSV 自动链接背景库要求**名称与挂载库一字不差**（包含 `{地理}`、`|` 分隔符和 `| Cut-off, U` 后缀），且不同 ecoinvent 版本（3.8 / 3.9 / 3.10 / 3.11）名称细节存在差异。**AI 凭记忆编造的名称极易断链。**
 
-最稳妥的做法是建立你自己的字典文件（UTF-8 编码 CSV，共 4 列）：
+最稳妥的做法是利用本工具自带脚本，**30 秒从你本机 SimaPro 提取真实过程名称**，建立你自己的字典文件（UTF-8 编码 CSV，共 4 列）：
+
+1. **在 SimaPro 中提取一次列表**：打开 `Inventory → Processes`，勾选右侧 **`Show as list`**，用顶部过滤框筛选或选中常用类别后按 `Ctrl + C` 复制，粘贴保存为 `lib.tsv`（或导出 1 个背景库 `.csv`）。
+2. **自动建索引并检索**：AI 在后台运行 `build_background_dict.mjs` 提取 `library_index.json`，再用 `search_background_dict.mjs` 按关键词、地理与系统模型为你筛出本机真实候选，选定后自动写入 `background_dict.csv`（实现**零占位符**直接导入）：
 
 ```csv
 alias_zh,simapro_exact_name,unit,source_library

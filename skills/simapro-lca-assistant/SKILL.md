@@ -1,10 +1,11 @@
 ---
 name: simapro-lca-assistant
 description: >-
-  面向环境专业初学者与科研人员的交互式 SimaPro LCA 建模向导。装入本 Skill 后，Agent 会先识别
-  “先练一遍 / 算自己的案例 / 已有清单批量转换”三大入口，以“一轮一个决定”的节奏主动引导用户
-  完成目标与范围定义、清单收集（含缺失数据代理情景与单位折算）、后台静默生成并校验零报错 SimaPro CSV、
-  软件导入与模型连接核验、以及基于“复核同一个量”原则的结果计算与研究解释。
+  面向环境专业初学者与科研人员的交互式 SimaPro LCA 建模向导。只要用户提到 SimaPro 建模、LCA 清单整理、
+  碳足迹/水足迹计算、ecoinvent 背景库匹配、Excel/Word/PDF 工艺表转 SimaPro CSV、或 SimaPro 导入报错排查，
+  都应主动使用本 Skill。Agent 会先识别“先练一遍 / 算自己的案例 / 已有清单批量转换”三大入口，以“一轮一个决定”
+  的节奏引导用户完成目标定义、清单收集、本机背景库自动匹配（实现零占位符导入）、后台静默生成并校验零报错 CSV、
+  软件导入与连接核验、以及基于“复核同一个量”原则的结果计算与研究解释。
 ---
 
 # SimaPro LCA 交互式建模向导
@@ -53,16 +54,24 @@ description: >-
 * 若涉及多个步骤（如“材料制备 → 催化使用”），提前明确**前景内部连接方向**与尾气、废液、固废的去向。
 
 ### 第 2 步：清单收集与数据质量把关（Inventory）
+* **多源表格无缝读取**：支持用户直接发 Excel（`.xlsx`）、Word（`.docx`）、PDF 或纯中文工艺描述；若环境已安装对应 Office 技能/工具，优先提取原始表格数据再统一折算。
 * 按**原料/药剂、能源（电/热）、运输（写入 `materials_fuels`，单位 `tkm`/`kgkm`）、废物处置、直接排放**集中收集。
 * 强制标注每项数据的来源分类（**实测 / 文献 / 代理 / 假设 / 缺失**），保留原始单位、换算基准与适用工况。
 * 遇到同量纲不同单位（如 `g` vs `kg`）主动算好换算；遇到量纲不符（如 `kg` vs `kWh`）立刻拦截追问。
 
-### 第 3 步：后台生成与离线校验（状态 1：离线通过）
-1. 整理为结构化 JSON（过程名/物质名/参数名纯 ASCII；生物圈未指定子室 `sub_compartment` 留空 `""`；`Process identifier` 默认省略；`waste treatment` 过程用 `waste_treatment` 而非 `products`）。
-2. 在后台运行（规范见 [SimaPro CSV 规范](./references/simapro-csv-spec.md)）：
-   * `node ./scripts/generate_simapro_csv.mjs --input <清单.json> --simapro-version <版本> --out <输出.csv>`
+### 第 3 步：本机背景库匹配 + 后台生成与离线校验（状态 1：离线通过）
+1. **极简“零占位符”通道（推荐，让软件里只剩点 Import 和 Calculate）**：
+   * 首次使用时，引导用户在 SimaPro `Inventory → Processes` 中选中需要的背景过程按 **`Ctrl + C`** 复制（同时支持导出 CSV 或 4 列列表），发给你或保存为文本文件。
+   * 你在后台依次运行：
+     * `node ./scripts/build_background_dict.mjs --from-list <剪贴板或列表.txt> --out <library_index.json>`（或 `--from-csv`）
+     * `node ./scripts/search_background_dict.mjs --index <library_index.json> --query <关键词> --geo CN --unit <单位>`
+   * 把检索出的 **本机真实候选 Top 5** 呈现给用户选序号；用户选定后，调用 `build_background_dict.mjs --add-mapping` 写入用户的 `background_dict.csv`。
+   * 若用户暂未提供本机列表，则使用默认占位符模式（`TODO_LINK__...`），绝不凭记忆编造名称。
+2. 整理为结构化 JSON（过程名/物质名/参数名纯 ASCII；生物圈未指定子室 `sub_compartment` 留空 `""`；`Process identifier` 默认省略；`waste treatment` 过程用 `waste_treatment` 而非 `products`）。
+3. 在后台运行（规范见 [SimaPro CSV 规范](./references/simapro-csv-spec.md)）：
+   * `node ./scripts/generate_simapro_csv.mjs --input <清单.json> [--dict <background_dict.csv>] --simapro-version <版本> --out <输出.csv>`
    * `node ./scripts/validate_simapro_csv.mjs --file <输出.csv>`
-3. 校验退出码为 `0` 后交付 `.csv` 与中文核对单，此时核对单状态为 **`[x] 1. 离线通过`**。
+4. 校验退出码为 `0` 后交付 `.csv` 与中文核对单，此时核对单状态为 **`[x] 1. 离线通过`**。
 
 ### 第 4 步：贴合界面的实机导入与模型连接核验（状态 2 & 状态 3）
 * **每轮只给当前窗口的 2–3 个动作 + 1 个可观察成功标志**（界面不同时请用户发截图）：
