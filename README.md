@@ -38,7 +38,7 @@ simapro-lca-skill/
         │   ├── validate_simapro_csv.mjs     # 离线防炸校验器（含内部引用与表达式语法检查）
         │   ├── build_background_dict.mjs    # 从本机 SimaPro 列表/CSV 提取背景库索引与字典
         │   ├── search_background_dict.mjs   # 按关键词/地理/模型/单位检索本机真实候选
-        │   └── test_suite.mjs               # 21 项自动化测试套件
+        │   └── test_suite.mjs               # 22 项自动化测试套件
         ├── evals/
         │   └── evals.json                   # 标准 Skill 评测用例集
         └── examples/
@@ -87,6 +87,7 @@ node skills/simapro-lca-assistant/scripts/test_suite.mjs
 ## 实机校准说明
 
 * **实机验证状态**：
-  * 单过程示例已在 **`SimaPro 9.0.0.48 Developer`** 上完成端到端零报错导入验证（主产品输出、自动附带 `TODO_LINK__` 占位过程块、水/气生物圈排放及 `Input / Calculated parameters` 实时表达式求值）。
-  * 双过程示例与 17 项正反例已通过离线脚本与往返自动化测试；不同 SimaPro 版本（Desktop 9.x / 10.x 与云端 SimaPro Craft）的实机表现欢迎在 GitHub Issue 中反馈。
+  * **单过程占位符导入**：已在 **`SimaPro 9.0.0.48 Developer`** 上完成零报错导入验证（主产品输出、自动附带 `TODO_LINK__` 占位过程块、水/气生物圈排放及 `Input / Calculated parameters` 实时表达式求值）。
+  * **零占位符跨库自动连库 + 实机计算**：已实测从 SimaPro 9.0.0.48 界面 `Ctrl + C` 复制过程自动提取索引，跨库（`ecoinvent 3` + `Agri-footprint` + 废物处理库）生成 0 占位符 CSV 并导入 SimaPro，直接完成 `ReCiPe 2016 Endpoint` 特征化计算与单项贡献复核。
+  * **双过程与边界测试**：双过程示例与 22 项正反例已通过离线脚本与往返自动化测试；不同 SimaPro 版本（Desktop 9.x / 10.x 与云端 SimaPro Craft）的实机表现欢迎在 GitHub Issue 中反馈。
 * 首次在你的工作电脑使用前，建议从本机 SimaPro 导出 1 个简单 Process 的 `.csv` 对照确认分隔符（`;` 或 `,`）与小数点设置无误后再批量导入。

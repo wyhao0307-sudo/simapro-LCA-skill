@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * simapro-lca-assistant 自动化测试套件（零第三方依赖，17 项核心用例）
  */
@@ -57,7 +57,7 @@ async function main() {
       assert.match(checklist, /1\. 离线通过/);
       assert.match(checklist, /4\. 结果已复核/);
       passed++;
-      console.log("✅ [1/17] 占位符模式生成、4级状态核对单与校验通过");
+      console.log("✅ [1/22] 占位符模式生成、4级状态核对单与校验通过");
     }
 
     // 2. 字典精确匹配 + 同量纲单位警告 + 量纲不符阻断
@@ -96,7 +96,7 @@ async function main() {
       assert.notEqual(genBad.status, 0, "量纲不符应被阻断");
       assert.match(genBad.stderr, /量纲不符/);
       passed++;
-      console.log("✅ [2/17] 字典同量纲换算提示与跨量纲阻断通过");
+      console.log("✅ [2/22] 字典同量纲换算提示与跨量纲阻断通过");
     }
 
     // 3. 合法双过程往返（上游产品 -> 下游内部引用）
@@ -112,7 +112,7 @@ async function main() {
       );
       assert.match(checklist, /内部上游过程 \(Catalyst_Synthesis_1kg_CN\)/);
       passed++;
-      console.log("✅ [3/17] 合法双过程模型生成、内部引用与校验往返通过");
+      console.log("✅ [3/22] 合法双过程模型生成、内部引用与校验往返通过");
     }
 
     // 4. 合法逗号小数往返（--decimal comma, 0,125）
@@ -135,7 +135,7 @@ async function main() {
       const val = runNode(VAL_SCRIPT, ["--file", outCsv]);
       assert.equal(val.status, 0, `逗号小数校验往返失败: ${val.stderr}`);
       passed++;
-      console.log("✅ [4/17] 逗号小数 (0,125) 生成与校验往返通过");
+      console.log("✅ [4/22] 逗号小数 (0,125) 生成与校验往返通过");
     }
 
     // 5. 反例：上游内部产品名故意拼错 -> 生成器 & 校验器均拦截并提示最接近产品名
@@ -163,7 +163,7 @@ async function main() {
       assert.notEqual(val.status, 0, "校验器应拦截断开的内部引用");
       assert.match(val.stderr, /Modified catalyst/);
       passed++;
-      console.log("✅ [5/17] 反例：拦截拼错的上游内部产品名并推荐正确名称通过");
+      console.log("✅ [5/22] 反例：拦截拼错的上游内部产品名并推荐正确名称通过");
     }
 
     // 6. 反例：同名占位跨类别/跨单位误合并 -> 生成器阻断
@@ -187,7 +187,7 @@ async function main() {
       assert.notEqual(gen.status, 0, "同名占位跨类别/跨单位冲突应被阻断");
       assert.match(gen.stderr, /发生冲突/);
       passed++;
-      console.log("✅ [6/17] 反例：阻断同名占位跨类别/跨单位误合并通过");
+      console.log("✅ [6/22] 反例：阻断同名占位跨类别/跨单位误合并通过");
     }
 
     // 7. 反例：空单位 -> 生成器 & 校验器拦截
@@ -214,7 +214,7 @@ async function main() {
       assert.notEqual(val.status, 0, "校验器应拦截空单位");
       assert.match(val.stderr, /单位不能为空/);
       passed++;
-      console.log("✅ [7/17] 反例：拦截空单位通过");
+      console.log("✅ [7/22] 反例：拦截空单位通过");
     }
 
     // 8. 反例：零参考产出 -> 生成器 & 校验器拦截
@@ -241,7 +241,7 @@ async function main() {
       assert.notEqual(val.status, 0, "校验器应拦截零参考产出");
       assert.match(val.stderr, /必须大于 0/);
       passed++;
-      console.log("✅ [8/17] 反例：拦截零参考产出通过");
+      console.log("✅ [8/22] 反例：拦截零参考产出通过");
     }
 
     // 9. 反例：不完整算术表达式 (1+) -> 生成器 & 校验器拦截
@@ -268,7 +268,7 @@ async function main() {
       assert.notEqual(val.status, 0, "校验器应拦截不完整表达式 1+");
       assert.match(val.stderr, /语法不完整/);
       passed++;
-      console.log("✅ [9/17] 反例：拦截不完整算术表达式 (1+) 通过");
+      console.log("✅ [9/22] 反例：拦截不完整算术表达式 (1+) 通过");
     }
 
     // 10. 反例：未知字段 (transport) -> 生成器报错并提示正确写法
@@ -288,7 +288,7 @@ async function main() {
       assert.match(gen.stderr, /未知字段 "transport"/);
       assert.match(gen.stderr, /materials_fuels/);
       passed++;
-      console.log("✅ [10/17] 反例：拦截未知字段 (transport) 并提示正确写法通过");
+      console.log("✅ [10/22] 反例：拦截未知字段 (transport) 并提示正确写法通过");
     }
 
     // 11. 负向用例：JSON 中 simapro_name 含中文 -> 生成器阻断
@@ -307,7 +307,7 @@ async function main() {
       assert.notEqual(gen.status, 0, "含中文 simapro_name 应被阻断");
       assert.match(gen.stderr, /非可打印 ASCII/);
       passed++;
-      console.log("✅ [11/17] 负向用例：阻断含中文 simapro_name 通过");
+      console.log("✅ [11/22] 负向用例：阻断含中文 simapro_name 通过");
     }
 
     // 12. 负向用例：JSON 中 process_identifier 含下划线 -> 生成器阻断
@@ -326,7 +326,7 @@ async function main() {
       assert.notEqual(gen.status, 0, "含下划线的 process_identifier 应被阻断");
       assert.match(gen.stderr, /仅允许纯英文字母与数字/);
       passed++;
-      console.log("✅ [12/17] 负向用例：阻断含下划线 process_identifier 通过");
+      console.log("✅ [12/22] 负向用例：阻断含下划线 process_identifier 通过");
     }
 
     // 13. 负向用例：重复 Process name -> 生成器阻断
@@ -345,7 +345,7 @@ async function main() {
       assert.notEqual(gen.status, 0, "重复 Process name 应被阻断");
       assert.match(gen.stderr, /重复的 Process 名称/);
       passed++;
-      console.log("✅ [13/17] 负向用例：阻断重复 Process name 通过");
+      console.log("✅ [13/22] 负向用例：阻断重复 Process name 通过");
     }
 
     // 14. 负向用例：破坏 CSV（注入中文字符 + UTF-8 BOM）-> 校验器拦截
@@ -364,7 +364,7 @@ async function main() {
       assert.match(val.stderr, /UTF-8 BOM/);
       assert.match(val.stderr, /非 ASCII 字符/);
       passed++;
-      console.log("✅ [14/17] 负向用例：拦截 UTF-8 BOM 与非 ASCII 字符通过");
+      console.log("✅ [14/22] 负向用例：拦截 UTF-8 BOM 与非 ASCII 字符通过");
     }
 
     // 15. 负向用例：破坏 CSV（删除最后一个 End + 少一列）-> 校验器拦截
@@ -386,7 +386,7 @@ async function main() {
       assert.match(val.stderr, /期望 7 列，实际 6 列/);
       assert.match(val.stderr, /未找到闭合的 "End"/);
       passed++;
-      console.log("✅ [15/17] 负向用例：拦截缺失 End 与列数错误通过");
+      console.log("✅ [15/22] 负向用例：拦截缺失 End 与列数错误通过");
     }
 
     // 16. 负向用例：破坏 CSV（千分位逗号 + 未定义参数）-> 校验器拦截
@@ -404,7 +404,7 @@ async function main() {
       assert.match(val.stderr, /千分位逗号/);
       assert.match(val.stderr, /未定义的参数: undefined_param_xyz/);
       passed++;
-      console.log("✅ [16/17] 负向用例：拦截千分位逗号与未定义参数通过");
+      console.log("✅ [16/22] 负向用例：拦截千分位逗号与未定义参数通过");
     }
 
     // 17. 负向用例：破坏 CSV（waste treatment + Products 混用 + 下划线 ID + unspecified 子室）
@@ -427,7 +427,7 @@ async function main() {
       assert.match(val.stderr, /仅允许纯英文字母与数字/);
       assert.match(val.stderr, /不应填 "unspecified"/);
       passed++;
-      console.log("✅ [17/21] 负向用例：拦截 waste treatment 混用、下划线 ID 与 unspecified 子室通过");
+      console.log("✅ [17/22] 负向用例：拦截 waste treatment 混用、下划线 ID 与 unspecified 子室通过");
     }
 
     // 18. 从 SimaPro CSV 提取背景库索引
@@ -443,7 +443,7 @@ async function main() {
       const parsed = JSON.parse(await fs.readFile(idxPath, "utf8"));
       assert.ok(parsed.count >= 5, "应提取到至少 5 个过程条目");
       passed++;
-      console.log("✅ [18/21] 从 SimaPro CSV 提取背景库索引通过");
+      console.log("✅ [18/22] 从 SimaPro CSV 提取背景库索引通过");
     }
 
     // 19. 从 SimaPro Show as list 复制的 4 列 TSV 列表提取背景库索引
@@ -465,7 +465,7 @@ async function main() {
       const parsed = JSON.parse(await fs.readFile(tsvIndexPath, "utf8"));
       assert.equal(parsed.count, 5);
       passed++;
-      console.log("✅ [19/21] 从 SimaPro 4 列 TSV 列表提取背景库索引通过");
+      console.log("✅ [19/22] 从 SimaPro 4 列 TSV 列表提取背景库索引通过");
     }
 
     // 20. 智能检索排序（CN-CSG 优先于 RoW）
@@ -489,7 +489,7 @@ async function main() {
       assert.ok(data.results.length >= 2);
       assert.match(data.results[0].simapro_exact_name, /\{CN-CSG\}/);
       passed++;
-      console.log("✅ [20/21] 背景库智能检索与地理优先级排序通过");
+      console.log("✅ [20/22] 背景库智能检索与地理优先级排序通过");
     }
 
     // 21. 端到端闭环：写入字典 -> 生成 0 占位符 CSV -> 校验通过
